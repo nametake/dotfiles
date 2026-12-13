@@ -23,6 +23,8 @@ augroup filetypedetect
   autocmd BufNewFile,BufRead *.{md,mdwn,mkd,mkdn,mark*} set filetype=markdown
   " bruno
   autocmd BufNewFile,BufRead *.bru set filetype=bruno
+  " Codex rules
+  autocmd BufNewFile,BufRead */.codex/rules/*.rules set filetype=bzl
   " json
   " autocmd BufNewFile,BufRead .{*rc,tern-config} set filetype=json
   " autocmd BufNewFile,BufRead {*rc,tern-config} set filetype=json
