@@ -1,5 +1,6 @@
 # complete
-fpath=(${ASDF_DIR}/completions $fpath)
+[ -d "${ASDF}/completions" ] && \
+  fpath=("${ASDF}/completions" "${fpath[@]}")
 autoload -Uz compinit
 compinit
 
