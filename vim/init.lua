@@ -40,9 +40,7 @@ require('plugins.lsp.init').setup({
       init_options = {
         -- command = { "golangci-lint", "run", "--allow-parallel-runners", "--out-format", "json" },
         command = {
-          "go",
-          "run",
-          "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.10.1",
+          "golangci-lint",
           "run",
           "--output.json.path",
           "stdout",
@@ -51,6 +49,17 @@ require('plugins.lsp.init').setup({
           "--issues-exit-code=1",
         }
       },
+      -- Use the golangci-lint version pinned by the repository if tools/golangci-lint/go.mod exists.
+      before_init = function(_, config)
+        local root = config.root_dir and vim.fs.root(config.root_dir, ".git")
+        local modfile = root and root .. "/tools/golangci-lint/go.mod"
+        if modfile and vim.uv.fs_stat(modfile) then
+          config.init_options.command = vim.list_extend(
+            { "go", "tool", "-modfile=" .. modfile },
+            config.init_options.command
+          )
+        end
+      end,
     },
     -- GraphQL
     graphql = {},
