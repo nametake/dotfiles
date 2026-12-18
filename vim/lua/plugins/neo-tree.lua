@@ -5,11 +5,44 @@ if not pcall(require, 'neo-tree') then
   return Plugin
 end
 
+-- Cursor positions of the windows just before neo-tree opens a file
+local tag_from_by_win = {}
+
 Plugin.setup = function()
   --- @diagnostic disable-next-line:redundant-parameter
   require("neo-tree").setup({
     use_default_mappings = false,
     use_popups_for_input = false,
+    -- Push the position before opening a file onto the tag stack so <C-t> returns to it
+    event_handlers = {
+      {
+        event = "file_open_requested",
+        handler = function()
+          tag_from_by_win = {}
+          for _, winid in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+            local bufnr = vim.api.nvim_win_get_buf(winid)
+            if vim.bo[bufnr].filetype ~= "neo-tree" then
+              local cursor = vim.api.nvim_win_get_cursor(winid)
+              tag_from_by_win[winid] = { bufnr, cursor[1], cursor[2] + 1, 0 }
+            end
+          end
+        end,
+      },
+      {
+        event = "file_opened",
+        handler = function(path)
+          local winid = vim.api.nvim_get_current_win()
+          local from = tag_from_by_win[winid]
+          tag_from_by_win = {}
+          if from == nil or from[1] == vim.api.nvim_get_current_buf() then
+            return
+          end
+          vim.fn.settagstack(winid, {
+            items = { { tagname = vim.fn.fnamemodify(path, ":t"), from = from } },
+          }, "t")
+        end,
+      },
+    },
     default_component_configs = {
       name = {
         use_git_status_colors = true,
