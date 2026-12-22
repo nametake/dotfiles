@@ -79,6 +79,25 @@ Plugin.setup = function()
     end
   })
 
+  -- Remove installed parsers that nvim-treesitter no longer supports (:TSUninstall skips them)
+  vim.api.nvim_create_user_command('TSClean', function()
+    local config = require('nvim-treesitter.config')
+    local available = config.get_available()
+    local site = vim.fs.dirname(config.get_install_dir('parser'))
+    local removed = {}
+
+    for _, lang in ipairs(config.get_installed()) do
+      if not vim.list_contains(available, lang) then
+        vim.fn.delete(vim.fs.joinpath(site, 'parser', lang .. '.so'))
+        vim.fn.delete(vim.fs.joinpath(site, 'parser-info', lang .. '.revision'))
+        vim.fn.delete(vim.fs.joinpath(site, 'queries', lang), 'rf')
+        table.insert(removed, lang)
+      end
+    end
+
+    print(#removed > 0 and 'Removed: ' .. table.concat(removed, ', ') or 'Nothing to remove')
+  end, {})
+
   require 'treesitter-context'.setup({
     enable = true,            -- Enable this plugin (Can be enabled/disabled later via commands)
     max_lines = 0,            -- How many lines the window should span. Values <= 0 mean no limit.
